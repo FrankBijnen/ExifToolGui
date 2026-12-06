@@ -12,7 +12,7 @@ This project is freely available to everyone. If you appreciate it, you might co
 - Filtering was added, on top of the existing filtering that works on file names.<br>
   On the right side of the Bread crumb bar (that needs to be enabled) an edit box is added. Typing a search text starts selecting the files that match.
   Matching is done on all columns, not only the file name.<br>
-  Pressing Enter moves to the first/next file that matches. Pressing Ctrl+Cursor Up/Down move to the previous/next file.<br>
+  Pressing Enter moves to the first/next file that matches. Pressing Ctrl+Cursor Up/Down moves to the previous/next file.<br>
   Clicking on the filter icon will only show the files matching.<br>
 - Use the standard Windows translation for Message boxes. (EG OK, Cancel, Yes, Yes to all etc.)<br>
 - When the file list details are set to 'Location info', and the OSM Map is selected, selecting one or more files will display their location on the map.
