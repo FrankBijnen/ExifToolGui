@@ -6,9 +6,10 @@
 #define ExifToolGUIPublisher "FrankB"
 ; URl's
 #define ExifToolGUIUpdatesURL "https://github.com/FrankBijnen/ExifToolGui/releases"
+; Original Url. url.txt can point to a redirect (Sourceforge)
 #define PHUrl_Org "https://exiftool.org/"
-#define PHUrl_SF "https://downloads.sourceforge.net/project/exiftool/"
-#define OBetzUrl "https://oliverbetz.de/cms/files/Artikel/ExifTool-for-Windows/"
+#define OBetzUrl "https://github.com/obetz/ExifTool_Installer/releases/"
+#define OBetzDownLoad "download/"
 ; _32 or _64
 #define ETPlatform "{code:Platform}"
 ; empty or _X64
@@ -45,10 +46,10 @@
 #define TaskOBETZ "OBETZ"
 #define DownloadExifToolAutoPH DownloadExifToolAuto + BackSlash + TaskPH
 #define DownloadExifToolAutoOBETZ DownloadExifToolAuto + BackSlash + TaskOBETZ
-#define ByPhilHarvey "By Phil Harvey (" + PHUrl_SF + ")"
+#define ByPhilHarvey "By Phil Harvey (%s)"
 #define ByOliverBetz "By Oliver Betz (" + OBetzUrl + ")"
 #define DownloadGeoDB "DownloadGeoDB" 
-#define DownloadGeoDBDesc "Alternate (larger) GeoLocation DB. (" + PHUrl_Org + ")" 
+#define DownloadGeoDBDesc "Alternate (larger) GeoLocation DB. (%s)" 
 #define GeoLocationDir "Geolocation500"
 ;
 #define AddToPath "AddToPath"
@@ -108,15 +109,15 @@ Name: {#AddToPath};                     Description: "Add ExiftoolGUI to PATH"; 
 Name: {#DownloadExifToolManual};        Description: "&Manual. Download links will be presented after installing.";  \
                                           GroupDescription: "Download ExifTool. (Currently installed: {code:ShowInstalledVersion})"; \
                                                                                               Flags: exclusive;               Check: EnableAutoDownload;
-Name: {#DownloadExifToolAuto};          Description: "&Automatic download and install of ExifTool. (Select will check available versions. Internet required.)"; \
+Name: {#DownloadExifToolAuto};          Description: "&Automatic download and install of ExifTool. (Select for available versions)"; \
                                           GroupDescription: "Download ExifTool. (Currently installed: {code:ShowInstalledVersion})"; \
                                                                                               Flags: exclusive unchecked;     Check: EnableAutoDownload;
-Name: {#DownloadExifToolAutoPH};        Description: "{#ByPhilHarvey}"; \
+Name: {#DownloadExifToolAutoPH};        Description: {code:ByPhilHarvey}; \
                                           GroupDescription: "Download and install ExifTool:"; Flags: {#Exclusive} unchecked;  Check: EnableAutoDownload or EnableAutoDownloadPH;
 Name: {#DownloadExifToolAutoOBETZ};     Description: "{#ByOliverBetz}"; \
                                           GroupDescription: "Download and install ExifTool:"; Flags: {#Exclusive} unchecked;  Check: EnableAutoDownload or EnableAutoDownloadOBetz;
 
-Name: {#DownloadGeoDB};                 Description: "{#DownloadGeoDBDesc}";  \
+Name: {#DownloadGeoDB};                 Description: {code:DownloadGeoDBDesc};  \
                                           GroupDescription: "Optional downloads"; \
                                                                                               Flags: unchecked;
 [Files]
@@ -172,6 +173,7 @@ var
   DownloadPageET: TDownloadWizardPage;
   GeoLocationDirPage: TInputDirWizardPage;
   CURVer: AnsiString;
+  ETUrlPH: AnsiString;
   ETVerPH: AnsiString;
   ETVerOBetz: AnsiString;
   ETFile: AnsiString;
@@ -188,17 +190,20 @@ const
 
   // Current version of ExifTool
   CURVER_TXT                = 'curver.txt';
+  URL_TXT                   = 'url.txt';
   CURVER_UNAVAIL            = 'Unavail';
   AVAILVER_ERROR            = 'Error';
+  AVAILURL_ERROR            = 'Error';
  
   // Constants for OBetz installer
   OBETZURL                  = '{#OBetzUrl}';
-  OBETZVER                  = 'exiftool_latest_version.txt';
+  OBETZ_REPO_API            = 'https://api.github.com/repos/obetz/ExifTool_Installer/releases/latest'; 
   OBETZINSTALL              = 'ExifTool_install';
+  TAGNAME                   = '"tag_name":';
+  VERSIONLETTER             = 'v';
 
   // Constants for Phil Harvey's ExifTool
   PHURL_Org                 = '{#PHUrl_Org}';
-  PHURL_SF                  = '{#PHUrl_SF}';
   VER_TXT                   = 'ver.txt';
   ZIP                       = '.zip';
   EXE                       = '.exe';
@@ -385,7 +390,20 @@ begin
     result := AVAILVER_ERROR;
     exit;
   end;
-
+  
+  // Github APi?
+  P := Pos(TAGNAME, result);
+  if (P > 0) then 
+  begin
+    Delete(result, 1 , P + Length(TAGNAME));
+    P := Pos(VersionLetter, result);
+    if (P > 0) then 
+      Delete(result, 1, P);
+    P := Pos('"', result);
+    if (P > 0) then 
+      result := Copy(result, 1, P -1);
+  end;
+  
   P := Pos(#13, result);
   if (P > 0) then
     result := Copy(result, 1, P -1); // Line is terminated with CR(LF)
@@ -517,13 +535,66 @@ begin
   end;
 end;
 
+function DownloadPH_Url(UrlUrl: string): AnsiString;
+var
+  URL_file: string;
+  P: integer;
+begin
+  result := PHURL_Org; 
+  if (NeverDownload) then
+    exit;
+    
+  // First get URL to download. Dont show in Download page. Only a few bytes!
+  try
+    DownloadTemporaryFile(UrlUrl, URL_TXT, '' , @OnDownloadProgress);
+  except
+    result := AVAILURL_ERROR;
+    exit;
+  end;
+
+  URL_file := ExpandConstant('{tmp}\' + URL_TXT);
+  if not (LoadStringFromFile(URL_file, result)) then
+  begin
+    result := AVAILURL_ERROR;
+    exit;
+  end;
+
+  P := Pos(#13, result);
+  if (P > 0) then
+    result := Copy(result, 1, P -1); // Line is terminated with CR(LF)    
+  
+  // Add Forward slash
+  P := Length(result);
+  if (result[P] <> '/') then  
+    result := result + '/';
+end;
+
+// 1 param seems to be mandatory
+function ActualPHUrl(Param: string): string;
+begin
+  if (ETUrlPH = '') then
+    ETUrlPH := DownloadPH_Url(PHURL_Org + URL_TXT);
+  result := Param;
+  StringChange(result, '%s', ConvertToString(ETUrlPH));
+end;
+
+function ByPhilHarvey(Param: string): string;
+begin
+  result := ActualPHUrl(ExpandConstant('{#ByPhilHarvey}'));
+end;
+
+function DownloadGeoDBDesc(Param: string): string;
+begin
+  result := ActualPHUrl(ExpandConstant('{#DownloadGeoDBDesc}}'));
+end;
+
 procedure TaskOnClick(Sender: TObject); 
 var
   I: Integer;
 begin
   for I := 0 to WizardForm.TasksList.Items.Count - 1 do
   begin
-    if (WizardForm.TasksList.ItemCaption[I] = ExpandConstant('{#ByPhilHarvey}')) then
+    if (WizardForm.TasksList.ItemCaption[I] = ByPhilHarvey('')) then
     begin
       if (ETVerPH = '') then
         ETVerPH := GetCurrentVersion(PHURL_Org + VER_TXT);
@@ -532,10 +603,10 @@ begin
     if (WizardForm.TasksList.ItemCaption[I] = ExpandConstant('{#ByOliverBetz}')) then
     begin
       if (ETVerOBetz = '') then
-        ETVerOBetz := GetCurrentVersion(OBETZURL + OBETZVER);
+        ETVerOBetz := GetCurrentVersion(OBETZ_REPO_API);
       WizardForm.TasksList.ItemCaption[I] := WizardForm.TasksList.ItemCaption[I] + ' Available: ' + ConvertToString(ETVerOBetz);
     end;
-    if (WizardForm.TasksList.ItemCaption[I] = ExpandConstant('{#DownloadGeoDBDesc}')) then
+    if (WizardForm.TasksList.ItemCaption[I] = DownloadGeoDBDesc('')) then
     begin
       if (AlternateDBVer = '') then
         AlternateDBVer := GetCurrentVersion(PHURL_Org + GEODBVER);
@@ -599,7 +670,7 @@ begin
       + #13 + #10
       '\pard{\pntext\f1\''B7\tab}{\*\pn\pnlvlblt\pnf1\pnindent0{\pntxtb\''B7}}\fi-360\li720\sl276\slmult1 An installer provider by Oliver Betz:\par' + #13 + #10 +
       + #13 + #10
-      '\pard\sl276\slmult1\tab {{\field{\*\fldinst{HYPERLINK https://oliverbetz.de/pages/Artikel/ExifTool-for-Windows }}{\fldrslt{https://oliverbetz.de/pages/Artikel/ExifTool-for-Windows\ul0\cf0}}}}\f0\fs22\par' + #13 + #10 +
+      '\pard\sl276\slmult1\tab {{\field{\*\fldinst{HYPERLINK https://github.com/obetz/ExifTool_Installer/releases/ }}{\fldrslt{https://github.com/obetz/ExifTool_Installer/releases/\ul0\cf0}}}}\f0\fs22\par' + #13 + #10 +
       '\par' + #13 + #10;
   
   if AltDbSelected then
@@ -660,9 +731,9 @@ end;
 
 function InstallOBetzMsg(const Param: string):string;
 begin
-  result := 'Install Exiftool' + #10 + ' from: ' + OBetzInstaller(ExpandConstant('{app}'));
+  result := 'Install Exiftool from: ' + OBetzInstaller('<App dir>');
   if (ConvertToString(CurVer) <> CURVER_UNAVAIL) then
-    result := result + #10 + 'Please uninstall existing version:' + CurVer +' first!'
+    result := result + #10 + + #10 +'Please uninstall existing version:' + CurVer +' first!'
 end;
 
 function ShowInstalledVersion(const Param: string): String;
@@ -709,7 +780,7 @@ end;
 
 function DownloadETOBetz: boolean;
 begin
-  ETFile := OBETZURL + OBetzInstaller('');
+  ETFile := ExpandConstant('{#OBetzUrl}') + ExpandConstant('{#OBetzDownLoad}') + VersionLetter + ETVerOBetz + '/' + OBetzInstaller('');
   if (NeverDownload) then
   begin
     result := true;
@@ -722,7 +793,7 @@ function DownloadETPH: boolean;
 var
   ETDir: AnsiString;
 begin
-  ETFile := PHURL_Sf + ETZipFile('') + ZIP;
+  ETFile := ETUrlPH + ETZipFile('') + ZIP;
   
   if (NeverDownload) then
   begin
@@ -764,7 +835,7 @@ end;
 
 function DownloadAltDb: boolean;
 begin
-  DBFile := PHURL_Org + AlternateDB('');
+  DBFile := ETUrlPH + AlternateDB('');
   if (NeverDownload) then
   begin
     result := true;
