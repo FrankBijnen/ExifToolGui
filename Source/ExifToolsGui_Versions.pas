@@ -48,13 +48,11 @@ begin
         exit;
 
       case (ETGuiProduct) of
+        TETGuiProduct.etOBetz,
         TETGuiProduct.etGUI:
           begin
             JSONObject := RESTResponse.JSONValue as TJSONObject;
             result := JSONObject.GetValue('tag_name').Value;
-            // Interesting. Future use?
-            //writeln(JSONObject.GetValue('html_url').Value);
-            //writeln(JSONObject.GetValue('created_at').Value);
           end;
         else
         begin
@@ -104,7 +102,7 @@ begin
 //For GUI this VX.Y.ZZ.s (ss can be '0', '1 Pre')
   SubMinorVer := Version;
   MajorVer := NextField(SubMinorVer, '.');
-  MajorVer := ReplaceAll(MajorVer, ['V'], ['']);
+  MajorVer := ReplaceAll(MajorVer, ['V'], [''], [TReplaceFlag.rfReplaceAll, TReplaceFlag.rfIgnoreCase]);
 
   MinorVer := NextField(SubMinorVer, '.');
 

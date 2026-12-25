@@ -104,10 +104,7 @@ begin
               AnItem.SubItems[1] := ETver;
             end;
       end;
-// Avoid Needles calls when debugging
-{$IFNDEF DEBUG}
       AnItem.SubItems[2] := GetLatestVersion(TETGuiProduct(Indx));
-{$ENDIF}
       AnItem.ImageIndex := CompareVersions(AnItem.SubItems[1], AnItem.SubItems[2]);
     end;
   finally
